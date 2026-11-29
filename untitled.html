@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Shop Billing</title>
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --accent: #eff6ff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header { background: var(--card); padding: 16px; border-bottom: 1px solid var(--border); text-align: center; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    .tab-btn { flex: 1; padding: 12px 8px; border: none; background: none; font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; background: #fff; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: -6px; margin-bottom: 10px; }
+
+    .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .prod-chip { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: left; cursor: pointer; transition: 0.15s; }
+    .prod-chip:active { transform: scale(0.97); background: #dcfce7; border-color: var(--primary); }
+    .prod-chip .name { font-weight: 600; font-size: 0.92rem; display: block; }
+    .prod-chip .meta { font-size: 0.8rem; color: var(--muted); }
+
+    .bill-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .bill-item:last-child { border-bottom: none; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); font-weight: bold; cursor: pointer; }
+
+    .total-bar { display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; font-weight: 700; padding: 12px 0; border-top: 2px solid var(--border); margin-top: 8px; }
+
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger-text { background: none; border: none; color: var(--danger); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0; }
+
+    /* Dashboard Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.25rem; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .stat-val.green { color: var(--primary); }
+    .stat-val.red { color: var(--danger); }
+
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; gap: 8px; }
+    .row-item:last-child { border-bottom: none; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+    .badge-paid { background: #dcfce7; color: #15803d; }
+    .badge-unpaid { background: #fee2e2; color: #dc2626; }
+    .mark-paid-btn { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
+
+    .edit-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .edit-row input, .edit-row select { margin-bottom: 0; padding: 8px; font-size: 0.85rem; }
+    .del-btn { background: #fee2e2; color: var(--danger); border: none; border-radius: 6px; padding: 8px 10px; cursor: pointer; font-weight: bold; }
+
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="headerShopName">🛒 My Shop Billing</h1>
+  <p>Quick bills · Simple product tapping · WhatsApp</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('bill', this)">🧾 New bill</button>
+  <button class="tab-btn" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+  <button class="tab-btn" onclick="switchTab('settings', this)">⚙ Products & shop</button>
+</nav>
+
+<div class="container">
+
+  <!-- TAB 1: NEW BILL -->
+  <div id="tab-bill" class="section active">
+    <div class="card">
+      <h2>Customer details</h2>
+      <label>Customer name (optional)</label>
+      <input type="text" id="custName" placeholder="e.g. Rahul" />
+
+      <label>WhatsApp number</label>
+      <input type="tel" id="custPhone" placeholder="10-digit number (e.g. 9876543210)" />
+      <div class="hint">Enter an Indian number with 10 digits, or include the country code (91).</div>
+    </div>
+
+    <div class="card">
+      <h2>Select products</h2>
+      <div id="productGrid" class="product-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Current bill</span>
+        <button class="btn-danger-text" onclick="clearBill()">Clear all</button>
+      </h2>
+      <div id="billItems">
+        <p class="hint" style="margin: 8px 0;">No products added yet. Tap a product above to start a bill.</p>
+      </div>
+
+      <div class="total-bar">
+        <span>Total amount</span>
+        <span id="billTotal">₹0.00</span>
+      </div>
+
+      <label>Payment status</label>
+      <select id="paymentStatus">
+        <option value="paid">✅ Paid</option>
+        <option value="unpaid">⏳ Unpaid (Due / Udhaar)</option>
+      </select>
+
+      <label>Extra note (optional)</label>
+      <input type="text" id="extraNote" placeholder="e.g. Paid via UPI / Home delivery" />
+
+      <button class="btn btn-primary" onclick="sendWhatsApp()">Send bill on WhatsApp</button>
+      <p class="hint" style="margin-top: 8px; margin-bottom: 0;">
+        WhatsApp opens with the bill ready. Check the message and tap Send. This app does not send messages automatically.
+      </p>
+    </div>
+  </div>
+
+  <!-- TAB 2: DASHBOARD -->
+  <div id="tab-dashboard" class="section">
+    <div class="card">
+      <h2>
+        <span>Sales overview</span>
+        <button class="btn-danger-text" onclick="resetPaidSales()">Reset paid sales</button>
+      </h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Today's Paid Sales</div>
+          <div class="stat-val green" id="statTodaySales">₹0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Today's Paid Bills</div>
+          <div class="stat-val" id="statTodayBills">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">All-Time Paid Sales</div>
+          <div class="stat-val green" id="statTotalSales">₹0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Unpaid Dues (Kept Safe)</div>
+          <div class="stat-val red" id="statUnpaidTotal">₹0.00</div>
+        </div>
+      </div>
+      <div class="stat-box" style="margin-top: -2px;">
+        <div class="stat-label">Total Paid Items Sold</div>
+        <div class="stat-val" id="statItemsSold">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Top selling items (Paid)</h2>
+      <div id="topProductsList">
+        <p class="hint">No paid sales recorded yet.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Recent bills</span>
+        <button class="btn-danger-text" onclick="resetPaidSales()">Clear paid bills</button>
+      </h2>
+      <div id="recentBillsList">
+        <p class="hint">No bills sent yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PRODUCTS & SHOP -->
+  <div id="tab-settings" class="section">
+    <div class="card">
+      <h2>Shop details</h2>
+      <label>Shop name</label>
+      <input type="text" id="shopName" placeholder="e.g. Sharma General Store" />
+
+      <label>Shop phone (optional)</label>
+      <input type="tel" id="shopPhone" placeholder="e.g. 9876543210" />
+
+      <button class="btn btn-primary" onclick="saveShopDetails()">Save shop details</button>
+    </div>
+
+    <div class="card">
+      <h2>Add a product</h2>
+      <label>Product name</label>
+      <input type="text" id="newProdName" placeholder="e.g. Sugar 1kg" />
+
+      <label>Price (₹)</label>
+      <input type="number" id="newProdPrice" placeholder="e.g. 45" step="0.01" />
+
+      <label>Unit</label>
+      
